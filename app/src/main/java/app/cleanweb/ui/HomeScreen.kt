@@ -249,6 +249,16 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
             color = c.textMuted,
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
         )
+        NeuCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), radius = 28.dp, padding = 16.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(painter = painterResource(R.drawable.ic_download_arrow), size = 40.dp)
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.dl_home_title), style = MaterialTheme.typography.titleSmall, color = c.text)
+                    Text(stringResource(R.string.dl_home_hint), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+                }
+            }
+        }
         NeuButton(
             stringResource(R.string.push_card_action), { pushHelp = true },
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), icon = Icons.Filled.Notifications,
