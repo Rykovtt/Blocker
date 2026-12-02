@@ -1,15 +1,11 @@
 package app.cleanweb.ui
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
@@ -61,7 +57,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cleanweb.AppGraph
@@ -107,7 +102,7 @@ class DownloadActivity : ComponentActivity() {
 
     private sealed interface State {
         data object Working : State
-        data class Saved(val kind: MediaKind, val uri: Uri, val mime: String?) : State
+        data class Saved(val kind: MediaKind) : State
         data class Started(val item: MediaItem) : State
         data class Found(val page: String, val items: List<MediaItem>) : State
         data class Failed(val message: Int) : State
@@ -118,36 +113,14 @@ class DownloadActivity : ComponentActivity() {
         val ctx = LocalContext.current
         val c = Cw.colors
         var state by remember { mutableStateOf<State>(State.Working) }
-        var permissionOk by remember {
-            mutableStateOf(
-                !Downloader.needsStoragePermission ||
-                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED,
-            )
-        }
-        val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) permissionOk = true else state = State.Failed(R.string.dl_need_permission)
-        }
         val started = remember { mutableStateListOf<String>() }
         val previews = remember { mutableStateMapOf<String, Preview>() }
 
-        LaunchedEffect(permissionOk) {
-            if (!permissionOk) {
-                askPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                return@LaunchedEffect
-            }
+        LaunchedEffect(Unit) {
             state = withContext(Dispatchers.IO) {
                 try {
                     when (input) {
-                        is Input.Stream -> {
-                            val (uri, name) = Downloader.saveShared(ctx, input.uri, input.mime)
-                            val mime = ctx.contentResolver.getType(uri) ?: input.mime
-                            val kind = if (mime?.startsWith("video/") == true) MediaKind.VIDEO else MediaKind.IMAGE
-                            // Shared files go into the history too.
-                            val store = AppGraph.get(ctx).downloads
-                            val id = store.add(input.uri.toString(), null, name, kind, mime, app.cleanweb.download.DownloadStatus.DONE)
-                            store.update(id) { put("media_uri", uri.toString()) }
-                            State.Saved(kind, uri, mime)
-                        }
+                        is Input.Stream -> State.Saved(Downloader.saveShared(ctx, AppGraph.get(ctx).downloads, input.uri, input.mime).kind)
                         is Input.Link -> {
                             val type = Downloader.probe(input.url)
                             when (MediaExtractor.kindOf(input.url, type)) {
@@ -199,8 +172,8 @@ class DownloadActivity : ComponentActivity() {
                         ResultCard(
                             stringResource(if (s.kind == MediaKind.VIDEO) R.string.dl_saved_video else R.string.dl_saved_image),
                             stringResource(R.string.dl_where),
-                            stringResource(R.string.dl_open),
-                        ) { openFile(s.uri, s.mime) }
+                            stringResource(R.string.dl_open_downloads),
+                        ) { openDownloads() }
                     }
                     is State.Started -> item {
                         ResultCard(
@@ -271,15 +244,6 @@ class DownloadActivity : ComponentActivity() {
         startActivity(DownloadsActivity.intent(this))
     }
 
-    private fun openFile(uri: Uri, mime: String?) {
-        val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        runCatching { startActivity(i) }.onFailure { openGallery() }
-    }
-
-    private fun openGallery() {
-        val gallery = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(gallery) }.onFailure { openDownloads() }
-    }
 }
 
 /** A found file: big preview on top, name, type and size below, Download button. */

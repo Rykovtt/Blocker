@@ -54,6 +54,9 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier) {
     }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // ---- Security ----
+        SecuritySection()
+
         // ---- DNS ----
         SectionLabel(stringResource(R.string.settings_dns))
         NeuCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {

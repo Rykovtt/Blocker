@@ -70,7 +70,9 @@ class QuickBlockActivity : ComponentActivity() {
         val g = AppGraph.get(this)
         setContent {
             val settings by g.settings.state.collectAsStateWithLifecycle()
-            CleanWebTheme(settings.theme) { QuickBlockScreen(shared, onClose = { finish() }) }
+            CleanWebTheme(settings.theme) {
+                LockGate(app.cleanweb.security.LockKind.APP, onCancel = { finish() }) { QuickBlockScreen(shared, onClose = { finish() }) }
+            }
         }
     }
 

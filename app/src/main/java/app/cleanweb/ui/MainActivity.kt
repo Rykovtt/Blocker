@@ -27,12 +27,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             CleanWebTheme(settings.theme) {
+              LockGate(app.cleanweb.security.LockKind.APP) {
                 val startProtection = rememberProtectionStarter()
                 if (!settings.onboardingDone) {
                     OnboardingScreen(vm, startProtection)
                 } else {
                     MainScreen(vm, startProtection)
                 }
+              }
             }
         }
     }

@@ -91,18 +91,23 @@ object Downloader {
         )
     }
 
-    /** Copies an image/video shared by the browser (a content:// stream) into the gallery. */
-    suspend fun saveShared(context: Context, source: Uri, mimeHint: String?): Pair<Uri, String> {
+    /** Copies an image/video shared by the browser (a content:// stream) into the private folder. */
+    fun saveShared(context: Context, store: DownloadStore, source: Uri, mimeHint: String?): DownloadRecord {
         val resolver = context.contentResolver
         val mime = mimeHint?.takeIf { it.contains('/') && !it.endsWith("/*") } ?: resolver.getType(source) ?: "image/jpeg"
         val kind = if (mime.startsWith("video/")) MediaKind.VIDEO else MediaKind.IMAGE
         val name = "CleanWeb_${System.currentTimeMillis()}.${extensionFor(mime, kind)}"
-        val file = createGalleryFile(context, name, mime, kind)
+        val id = store.add(source.toString(), null, name, kind, mime, DownloadStatus.RUNNING)
+        val file = Vault.newFile(id, name)
         try {
-            resolver.openInputStream(source)!!.use { it.copyTo(file.output) }
-            return file.finish() to name
+            resolver.openInputStream(source)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+            store.update(id) {
+                put("status", DownloadStatus.DONE.name); put("path", file.absolutePath); put("bytes", file.length()); put("total", file.length())
+            }
+            return store.get(id)!!
         } catch (e: Exception) {
-            file.abort()
+            file.delete()
+            store.delete(id)
             throw e
         }
     }

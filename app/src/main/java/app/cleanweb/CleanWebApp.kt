@@ -23,6 +23,8 @@ class CleanWebApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         val g = AppGraph.get(this)
+        app.cleanweb.download.Vault.init(this)
+        app.cleanweb.security.AppLock.install()
         g.filters.migrate()
         g.downloads.markInterrupted() // a new process: nothing from before is still downloading
         Notifications.createChannels(this)
@@ -48,6 +50,7 @@ class AppGraph private constructor(context: Context) {
     val filters = FilterRepository(context)
     val log = QueryLog(context)
     val downloads = app.cleanweb.download.DownloadStore(context)
+    val pins = app.cleanweb.security.PinStore(context)
 
     companion object {
         @Volatile private var instance: AppGraph? = null

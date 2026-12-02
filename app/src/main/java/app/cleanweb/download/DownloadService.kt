@@ -72,7 +72,7 @@ class DownloadService : Service() {
     private suspend fun download(r: DownloadRecord) {
         store.update(r.id) { put("status", DownloadStatus.RUNNING.name); putNull("error") }
         updateProgressNotification()
-        var gallery: Downloader.GalleryFile? = null
+        var target: java.io.File? = null
         try {
             val conn = Downloader.openGet(r.url, r.referer)
             try {
@@ -87,41 +87,44 @@ class DownloadService : Service() {
                 val total = conn.contentLengthLong
                 store.update(r.id) { put("name", name); put("mime", mime); put("kind", kind.name); put("total", total) }
 
-                gallery = Downloader.createGalleryFile(this, name, mime, kind)
+                // Into the private folder only: not the Gallery, not visible to other apps.
+                val file = Vault.newFile(r.id, name)
+                target = file
                 val buf = ByteArray(64 * 1024)
                 var done = 0L
                 var lastSave = 0L
                 conn.inputStream.use { input ->
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        gallery.output.write(buf, 0, n)
-                        done += n
-                        val now = System.currentTimeMillis()
-                        if (now - lastSave > 400) {
-                            lastSave = now
-                            store.progress(r.id, done, total, notify = true)
-                            updateProgressNotification()
+                    file.outputStream().use { out ->
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            val now = System.currentTimeMillis()
+                            if (now - lastSave > 400) {
+                                lastSave = now
+                                store.progress(r.id, done, total, notify = true)
+                                updateProgressNotification()
+                            }
                         }
                     }
                 }
                 if (total > 0 && done < total) error(getString(R.string.dl_err_incomplete))
-                val uri = gallery.finish()
-                gallery = null
+                target = null
                 store.update(r.id) {
-                    put("status", DownloadStatus.DONE.name); put("bytes", done); put("total", done); put("media_uri", uri.toString())
+                    put("status", DownloadStatus.DONE.name); put("bytes", done); put("total", done); put("path", file.absolutePath)
                 }
                 notifyFinished(r.id, name, ok = true)
             } finally {
                 conn.disconnect()
             }
         } catch (e: CancellationException) {
-            gallery?.abort()
+            target?.delete()
             store.update(r.id) { put("status", DownloadStatus.CANCELED.name) }
             throw e
         } catch (e: Exception) {
-            gallery?.abort()
+            target?.delete()
             store.update(r.id) { put("status", DownloadStatus.FAILED.name); put("error", e.message ?: e.javaClass.simpleName) }
             notifyFinished(r.id, store.get(r.id)?.name ?: r.name, ok = false)
         }
@@ -143,9 +146,10 @@ class DownloadService : Service() {
         val bytes = running.sumOf { it.bytes }
         val total = running.sumOf { if (it.total > 0) it.total else 0L }
         val known = running.isNotEmpty() && running.all { it.total > 0 }
-        val title = when (running.size) {
-            0 -> getString(R.string.dl_notif_preparing)
-            1 -> running.first().name
+        val private = AppGraph.get(this).pins.isSet(app.cleanweb.security.LockKind.VAULT)
+        val title = when {
+            running.isEmpty() -> getString(R.string.dl_notif_preparing)
+            running.size == 1 && !private -> running.first().name
             else -> getString(R.string.dl_notif_many, running.size)
         }
         val b = NotificationCompat.Builder(this, CHANNEL)
@@ -171,18 +175,15 @@ class DownloadService : Service() {
     }
 
     private fun notifyFinished(id: Long, name: String, ok: Boolean) {
-        val r = store.get(id)
-        val open = if (ok && r?.mediaUri != null) {
-            val view = Intent(Intent.ACTION_VIEW).setDataAndType(r.mediaUri, r.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            PendingIntent.getActivity(this, id.toInt(), view, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        } else {
-            historyIntent(this)
-        }
+        // Opens the (possibly locked) folder; the file name is hidden when the folder has a PIN.
+        val open = historyIntent(this)
+        val private = AppGraph.get(this).pins.isSet(app.cleanweb.security.LockKind.VAULT)
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(if (ok) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error)
             .setContentTitle(getString(if (ok) R.string.dl_notif_done else R.string.dl_notif_failed))
-            .setContentText(name)
+            .setContentText(if (private) getString(R.string.dl_notif_private) else name)
             .setColor(0xFF3B2DF2.toInt())
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()
