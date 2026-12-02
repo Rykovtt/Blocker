@@ -12,6 +12,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import android.text.format.Formatter
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
+import app.cleanweb.download.Preview
+import app.cleanweb.download.Thumbnails
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -115,6 +128,7 @@ class DownloadActivity : ComponentActivity() {
             if (granted) permissionOk = true else state = State.Failed(R.string.dl_need_permission)
         }
         val started = remember { mutableStateListOf<String>() }
+        val previews = remember { mutableStateMapOf<String, Preview>() }
 
         LaunchedEffect(permissionOk) {
             if (!permissionOk) {
@@ -190,27 +204,31 @@ class DownloadActivity : ComponentActivity() {
                         AlertCard(stringResource(R.string.dl_failed_title), stringResource(s.message), null, {}, error = true)
                     }
                     is State.Found -> {
+                        val videos = s.items.filter { it.kind != MediaKind.IMAGE }
+                        val images = s.items.filter { it.kind == MediaKind.IMAGE && previews[it.url]?.tiny != true }
                         item {
                             Text(
-                                stringResource(R.string.dl_found, s.items.count { it.kind != MediaKind.STREAM }),
+                                stringResource(R.string.dl_found, videos.count { it.kind == MediaKind.VIDEO } + images.size),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.textMuted,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
                             )
                         }
-                        itemsIndexed(s.items, key = { _, it -> it.url }) { i, media ->
-                            val first = i == 0
-                            val last = i == s.items.lastIndex
-                            val shape = RoundedCornerShape(
-                                topStart = if (first) 28.dp else 0.dp, topEnd = if (first) 28.dp else 0.dp,
-                                bottomStart = if (last) 28.dp else 0.dp, bottomEnd = if (last) 28.dp else 0.dp,
-                            )
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(shape).background(c.surface)) {
-                                if (!first) RowDivider()
-                                MediaRow(media, done = media.url in started) {
-                                    runCatching { Downloader.enqueue(ctx, media, s.page) }
-                                        .onSuccess { started.add(media.url) }
+                        // Videos: one wide card each.
+                        items(videos, key = { it.url }) { media ->
+                            MediaCard(media, s.page, wide = true, done = media.url in started, previews = previews, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                                runCatching { Downloader.enqueue(ctx, media, s.page) }.onSuccess { started.add(media.url) }
+                            }
+                        }
+                        // Images: two per row.
+                        items(images.chunked(2), key = { row -> row.first().url }) { row ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                row.forEach { media ->
+                                    MediaCard(media, s.page, wide = false, done = media.url in started, previews = previews, modifier = Modifier.weight(1f)) {
+                                        runCatching { Downloader.enqueue(ctx, media, s.page) }.onSuccess { started.add(media.url) }
+                                    }
                                 }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                         item {
@@ -221,30 +239,6 @@ class DownloadActivity : ComponentActivity() {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    @Composable
-    private fun MediaRow(media: MediaItem, done: Boolean, onDownload: () -> Unit) {
-        val c = Cw.colors
-        val host = runCatching { Uri.parse(media.url).host }.getOrNull().orEmpty()
-        NeuRow(
-            media.fileName,
-            when (media.kind) {
-                MediaKind.VIDEO -> stringResource(R.string.dl_kind_video, host)
-                MediaKind.IMAGE -> stringResource(R.string.dl_kind_image, host)
-                MediaKind.STREAM -> stringResource(R.string.dl_kind_stream)
-            },
-            leading = {
-                if (media.kind == MediaKind.IMAGE) IconTile(painter = painterResource(R.drawable.ic_image), size = 40.dp, accent = false)
-                else IconTile(icon = Icons.Filled.PlayArrow, size = 40.dp, accent = media.kind == MediaKind.VIDEO)
-            },
-        ) {
-            when {
-                media.kind == MediaKind.STREAM -> Unit
-                done -> Icon(Icons.Filled.Check, null, tint = c.allowed)
-                else -> NeuChip(true, stringResource(R.string.dl_download), onDownload)
             }
         }
     }
@@ -271,5 +265,70 @@ class DownloadActivity : ComponentActivity() {
     private fun openGallery() {
         val gallery = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { startActivity(gallery) }.onFailure { openDownloads() }
+    }
+}
+
+/** A found file: big preview on top, name, type and size below, Download button. */
+@Composable
+internal fun MediaCard(
+    media: MediaItem,
+    page: String,
+    wide: Boolean,
+    done: Boolean,
+    previews: MutableMap<String, Preview>,
+    modifier: Modifier,
+    onDownload: () -> Unit,
+) {
+    val c = Cw.colors
+    val preview = previews[media.url]
+    LaunchedEffect(media.url) {
+        if (previews[media.url] == null) previews[media.url] = Thumbnails.load(media, page)
+    }
+    val host = runCatching { Uri.parse(media.url).host }.getOrNull().orEmpty()
+    val size = preview?.bytes?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
+    NeuCard(modifier, radius = 28.dp, padding = 10.dp) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9f else 1f).clip(RoundedCornerShape(20.dp)).background(c.track),
+            contentAlignment = Alignment.Center,
+        ) {
+            val bmp = preview?.bitmap
+            when {
+                bmp != null -> Image(bmp.asImageBitmap(), media.fileName, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                preview == null -> CircularProgressIndicator(Modifier.size(28.dp), color = c.accentEnd, strokeWidth = 3.dp)
+                else -> Icon(
+                    if (media.kind == MediaKind.IMAGE) painterResource(R.drawable.ic_image) else rememberVectorPainter(Icons.Filled.PlayArrow),
+                    null, tint = c.textMuted, modifier = Modifier.size(40.dp),
+                )
+            }
+            if (media.kind != MediaKind.IMAGE && bmp != null) {
+                // Play badge so videos are recognisable at a glance.
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(32.dp))
+                }
+            }
+        }
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Text(media.fileName, color = c.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                when (media.kind) {
+                    MediaKind.VIDEO -> listOfNotNull(stringResource(R.string.dl_video), size, if (wide) host else null).joinToString(" · ")
+                    MediaKind.IMAGE -> listOfNotNull(stringResource(R.string.dl_image), size).joinToString(" · ")
+                    MediaKind.STREAM -> stringResource(R.string.dl_kind_stream)
+                },
+                color = c.textMuted,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        when {
+            media.kind == MediaKind.STREAM -> Unit
+            done -> Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Check, null, tint = c.allowed)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.dl_downloading), color = c.allowed, style = MaterialTheme.typography.labelLarge)
+            }
+            else -> GradientButton(stringResource(R.string.dl_download), onDownload, Modifier.fillMaxWidth().padding(4.dp))
+        }
     }
 }

@@ -93,8 +93,9 @@
     <string name="dl_open_downloads">Открыть загрузки</string>
     <string name="dl_found">Найдено на странице: %1$d. Нажмите «Скачать» рядом с нужным.</string>
     <string name="dl_download">Скачать</string>
-    <string name="dl_kind_video">Видео · %1$s</string>
-    <string name="dl_kind_image">Картинка · %1$s</string>
+    <string name="dl_video">Видео</string>
+    <string name="dl_image">Картинка</string>
+    <string name="dl_downloading">Скачивается</string>
     <string name="dl_kind_stream">Потоковое видео — его нельзя сохранить одним файлом</string>
     <string name="dl_failed_title">Не удалось скачать</string>
     <string name="dl_stream">Это потоковое видео (оно приходит маленькими кусками), его нельзя сохранить одним файлом.</string>

@@ -93,8 +93,9 @@
     <string name="dl_open_downloads">Відкрити завантаження</string>
     <string name="dl_found">Знайдено на сторінці: %1$d. Натисніть «Завантажити» біля потрібного.</string>
     <string name="dl_download">Завантажити</string>
-    <string name="dl_kind_video">Відео · %1$s</string>
-    <string name="dl_kind_image">Зображення · %1$s</string>
+    <string name="dl_video">Відео</string>
+    <string name="dl_image">Зображення</string>
+    <string name="dl_downloading">Завантажується</string>
     <string name="dl_kind_stream">Потокове відео — його не можна зберегти одним файлом</string>
     <string name="dl_failed_title">Не вдалося завантажити</string>
     <string name="dl_stream">Це потокове відео (воно надходить маленькими шматками), його не можна зберегти одним файлом.</string>

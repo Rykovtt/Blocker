@@ -46,3 +46,13 @@ class MediaExtractorTest {
         assertEquals("720.mp4", app.cleanweb.download.MediaItem("https://cdn.example.com/v/720.mp4?sig=1", MediaKind.VIDEO).fileName)
     }
 }
+
+class MediaPosterTest {
+    @Test fun videoKeepsItsPoster() {
+        val html = """<video poster="/p/frame.jpg"><source src="/v/a.mp4" type="video/mp4"></video>
+            <meta property="og:image" content="https://x.com/og.png"><meta property="og:video" content="https://x.com/og.mp4">"""
+        val items = MediaExtractor.extract(html, "https://x.com/page")
+        assertEquals("https://x.com/p/frame.jpg", items.first { it.url == "https://x.com/v/a.mp4" }.poster)
+        assertEquals("https://x.com/og.png", items.first { it.url == "https://x.com/og.mp4" }.poster)
+    }
+}

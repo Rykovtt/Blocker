@@ -18,7 +18,7 @@ import java.net.URL
 /** Saves shared media to the gallery and downloads media links through Android's DownloadManager. */
 object Downloader {
     const val FOLDER = "CleanWeb"
-    private const val UA =
+    const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
 
     /** True on Android 9, where saving to public folders needs the storage permission. */
@@ -71,7 +71,7 @@ object Downloader {
             .setTitle(name)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(dir, "$FOLDER/$name")
-            .addRequestHeader("User-Agent", UA)
+            .addRequestHeader("User-Agent", USER_AGENT)
         if (!referer.isNullOrBlank()) request.addRequestHeader("Referer", referer)
         if (mime != null) request.setMimeType(mime)
         @Suppress("DEPRECATION")
@@ -87,7 +87,7 @@ object Downloader {
                 instanceFollowRedirects = true
                 connectTimeout = 10_000
                 readTimeout = 10_000
-                setRequestProperty("User-Agent", UA)
+                setRequestProperty("User-Agent", USER_AGENT)
                 if (method == "GET") setRequestProperty("Range", "bytes=0-0")
             }
             try {
@@ -108,7 +108,7 @@ object Downloader {
             instanceFollowRedirects = true
             connectTimeout = 15_000
             readTimeout = 20_000
-            setRequestProperty("User-Agent", UA)
+            setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
         }
         try {
