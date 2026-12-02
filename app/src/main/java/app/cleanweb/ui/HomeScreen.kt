@@ -249,7 +249,10 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
             color = c.textMuted,
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
         )
-        NeuCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), radius = 28.dp, padding = 16.dp) {
+        NeuCard(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), radius = 28.dp, padding = 16.dp,
+            onClick = { ctx.startActivity(DownloadsActivity.intent(ctx)) },
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(painter = painterResource(R.drawable.ic_download_arrow), size = 40.dp)
                 Spacer(Modifier.size(12.dp))
@@ -258,6 +261,12 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
                     Text(stringResource(R.string.dl_home_hint), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
                 }
             }
+            Text(
+                stringResource(R.string.dl_history_open) + " →",
+                style = MaterialTheme.typography.labelLarge,
+                color = c.accentEnd,
+                modifier = Modifier.padding(start = 52.dp, top = 10.dp),
+            )
         }
         NeuButton(
             stringResource(R.string.push_card_action), { pushHelp = true },

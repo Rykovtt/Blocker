@@ -1,7 +1,6 @@
 package app.cleanweb.ui
 
 import android.Manifest
-import android.app.DownloadManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -67,6 +66,7 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cleanweb.AppGraph
 import app.cleanweb.R
+import app.cleanweb.download.DownloadService
 import app.cleanweb.download.Downloader
 import app.cleanweb.download.MediaExtractor
 import app.cleanweb.download.MediaItem
@@ -107,7 +107,7 @@ class DownloadActivity : ComponentActivity() {
 
     private sealed interface State {
         data object Working : State
-        data class Saved(val kind: MediaKind) : State
+        data class Saved(val kind: MediaKind, val uri: Uri, val mime: String?) : State
         data class Started(val item: MediaItem) : State
         data class Found(val page: String, val items: List<MediaItem>) : State
         data class Failed(val message: Int) : State
@@ -138,13 +138,22 @@ class DownloadActivity : ComponentActivity() {
             state = withContext(Dispatchers.IO) {
                 try {
                     when (input) {
-                        is Input.Stream -> State.Saved(Downloader.saveShared(ctx, input.uri, input.mime))
+                        is Input.Stream -> {
+                            val (uri, name) = Downloader.saveShared(ctx, input.uri, input.mime)
+                            val mime = ctx.contentResolver.getType(uri) ?: input.mime
+                            val kind = if (mime?.startsWith("video/") == true) MediaKind.VIDEO else MediaKind.IMAGE
+                            // Shared files go into the history too.
+                            val store = AppGraph.get(ctx).downloads
+                            val id = store.add(input.uri.toString(), null, name, kind, mime, app.cleanweb.download.DownloadStatus.DONE)
+                            store.update(id) { put("media_uri", uri.toString()) }
+                            State.Saved(kind, uri, mime)
+                        }
                         is Input.Link -> {
                             val type = Downloader.probe(input.url)
                             when (MediaExtractor.kindOf(input.url, type)) {
                                 MediaKind.IMAGE, MediaKind.VIDEO -> {
                                     val item = MediaItem(input.url, MediaExtractor.kindOf(input.url, type)!!)
-                                    Downloader.enqueue(ctx, item, null, type)
+                                    DownloadService.enqueue(ctx, item, null)
                                     State.Started(item)
                                 }
                                 MediaKind.STREAM -> State.Failed(R.string.dl_stream)
@@ -190,8 +199,8 @@ class DownloadActivity : ComponentActivity() {
                         ResultCard(
                             stringResource(if (s.kind == MediaKind.VIDEO) R.string.dl_saved_video else R.string.dl_saved_image),
                             stringResource(R.string.dl_where),
-                            stringResource(R.string.dl_open_gallery),
-                        ) { openGallery() }
+                            stringResource(R.string.dl_open),
+                        ) { openFile(s.uri, s.mime) }
                     }
                     is State.Started -> item {
                         ResultCard(
@@ -217,7 +226,7 @@ class DownloadActivity : ComponentActivity() {
                         // Videos: one wide card each.
                         items(videos, key = { it.url }) { media ->
                             MediaCard(media, s.page, wide = true, done = media.url in started, previews = previews, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                                runCatching { Downloader.enqueue(ctx, media, s.page) }.onSuccess { started.add(media.url) }
+                                runCatching { DownloadService.enqueue(ctx, media, s.page) }.onSuccess { started.add(media.url) }
                             }
                         }
                         // Images: two per row.
@@ -225,7 +234,7 @@ class DownloadActivity : ComponentActivity() {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 row.forEach { media ->
                                     MediaCard(media, s.page, wide = false, done = media.url in started, previews = previews, modifier = Modifier.weight(1f)) {
-                                        runCatching { Downloader.enqueue(ctx, media, s.page) }.onSuccess { started.add(media.url) }
+                                        runCatching { DownloadService.enqueue(ctx, media, s.page) }.onSuccess { started.add(media.url) }
                                     }
                                 }
                                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -259,7 +268,12 @@ class DownloadActivity : ComponentActivity() {
     }
 
     private fun openDownloads() {
-        runCatching { startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        startActivity(DownloadsActivity.intent(this))
+    }
+
+    private fun openFile(uri: Uri, mime: String?) {
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { startActivity(i) }.onFailure { openGallery() }
     }
 
     private fun openGallery() {

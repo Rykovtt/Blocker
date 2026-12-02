@@ -24,6 +24,7 @@ class CleanWebApp : Application(), Configuration.Provider {
         super.onCreate()
         val g = AppGraph.get(this)
         g.filters.migrate()
+        g.downloads.markInterrupted() // a new process: nothing from before is still downloading
         Notifications.createChannels(this)
         FilterUpdateWorker.schedule(this, g.settings.current.wifiOnlyUpdates)
         g.log.purgeOlderThan(g.settings.current.logRetentionDays)
@@ -46,6 +47,7 @@ class AppGraph private constructor(context: Context) {
     val settings = Settings(context)
     val filters = FilterRepository(context)
     val log = QueryLog(context)
+    val downloads = app.cleanweb.download.DownloadStore(context)
 
     companion object {
         @Volatile private var instance: AppGraph? = null
