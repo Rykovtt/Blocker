@@ -63,7 +63,7 @@ private enum class Tab(@StringRes val title: Int, @DrawableRes val iconRes: Int?
     APPS(R.string.tab_apps, R.drawable.ic_apps, null),
 }
 
-enum class Overlay(@StringRes val title: Int) { SETTINGS(R.string.settings_title), STATS(R.string.stats_title) }
+enum class Overlay(@StringRes val title: Int) { SETTINGS(R.string.settings_title), STATS(R.string.stats_title), TRACKERS(R.string.trk_title) }
 
 @Composable
 fun MainScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit) {
@@ -121,8 +121,9 @@ fun MainScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit) 
         when (overlay) {
             Overlay.SETTINGS -> SettingsScreen(vm, m)
             Overlay.STATS -> StatsScreen(vm, m)
+            Overlay.TRACKERS -> TrackersScreen(vm, m)
             null -> when (tab) {
-                Tab.HOME -> HomeScreen(vm, startProtection, m) { overlay = Overlay.STATS }
+                Tab.HOME -> HomeScreen(vm, startProtection, m, openTrackers = { overlay = Overlay.TRACKERS }) { overlay = Overlay.STATS }
                 Tab.LOG -> LogScreen(vm, m)
                 Tab.FILTERS -> FiltersScreen(vm, m)
                 Tab.APPS -> AppsScreen(vm, m)

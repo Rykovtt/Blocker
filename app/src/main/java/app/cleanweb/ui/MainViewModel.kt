@@ -11,6 +11,9 @@ import app.cleanweb.R
 import android.net.Uri
 import app.cleanweb.BuildConfig
 import app.cleanweb.data.Backup
+import app.cleanweb.tracker.TrackerDb
+import app.cleanweb.tracker.TrackerReport
+import app.cleanweb.tracker.TrackerReports
 import app.cleanweb.data.DayCounts
 import app.cleanweb.data.DnsProtocol
 import app.cleanweb.data.UpdateChecker
@@ -68,6 +71,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val since = QueryLog.startOfToday()
         HomeStats(g.log.countsSince(since), g.log.topBlocked(since, 5), g.log.series(since - 6 * 86_400_000L, 86_400_000L, 7))
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeStats(DayCounts(0, 0), emptyList()))
+
+    // ---- who is tracking you ----
+    val trackerDb: TrackerDb by lazy {
+        getApplication<Application>().assets.open("trackers.txt").bufferedReader().useLines { TrackerDb(it.toList().asSequence()) }
+    }
+    private val _trackers = MutableStateFlow<TrackerReport?>(null)
+    val trackers = _trackers.asStateFlow()
+
+    /** [days] = 1 for today, 7 for the last week. */
+    fun loadTrackers(days: Int) = io {
+        val since = if (days <= 1) QueryLog.startOfToday() else QueryLog.startOfToday() - (days - 1) * 86_400_000L
+        val rows = g.log.appDomainCounts(since)
+        _trackers.value = TrackerReports.build(rows, trackerDb, getApplication<Application>().getString(R.string.trk_unknown_app))
+    }
+
+    fun blockCompany(company: String) = io {
+        trackerDb.blockableDomains(company).forEach { g.filters.blockDomain(it) }
+        _messages.emit(R.string.trk_company_blocked)
+    }
 
     // ---- statistics ----
     private val _stats = MutableStateFlow<StatsData?>(null)

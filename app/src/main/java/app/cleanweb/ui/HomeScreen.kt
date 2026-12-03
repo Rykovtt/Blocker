@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +56,13 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 
 @Composable
-fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, modifier: Modifier, openStats: () -> Unit) {
+fun HomeScreen(
+    vm: MainViewModel,
+    startProtection: ((Boolean) -> Unit) -> Unit,
+    modifier: Modifier,
+    openTrackers: () -> Unit = {},
+    openStats: () -> Unit,
+) {
     var pushHelp by remember { mutableStateOf(false) }
     val update by vm.update.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -229,6 +236,26 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
                     )
                 },
             )
+        }
+
+        // ---- Who is tracking you (today) ----
+        val trk by vm.trackers.collectAsStateWithLifecycle()
+        LaunchedEffect(stats.today.total) { vm.loadTrackers(1) }
+        NeuCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), onClick = openTrackers) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon = Icons.Filled.Search, size = 44.dp)
+                Spacer(Modifier.size(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.trk_title), style = MaterialTheme.typography.titleSmall, color = c.text)
+                    val t = trk
+                    Text(
+                        if (t == null || t.companies.isEmpty()) stringResource(R.string.trk_home_none)
+                        else stringResource(R.string.trk_home_line, t.companies.size, t.companies.take(3).joinToString(", ") { it.company }),
+                        style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 2,
+                    )
+                }
+                Text("→", color = c.accentEnd, style = MaterialTheme.typography.titleMedium)
+            }
         }
 
         // ---- Last 7 days ----

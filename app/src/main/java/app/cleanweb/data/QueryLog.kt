@@ -122,6 +122,17 @@ class QueryLog(context: Context) {
             arrayOf(since.toString()),
         ).use { c -> buildList { while (c.moveToNext()) add(RecentDomain(c.getString(0), c.getLong(1), c.getString(2), c.getInt(3) == 1)) } }
 
+    /** Requests since [since], grouped by app and domain, split into blocked and let through. */
+    fun appDomainCounts(since: Long): List<app.cleanweb.tracker.AppDomainCount> =
+        db.rawQuery(
+            "SELECT app, domain, SUM(status = 1), SUM(status != 1) FROM log WHERE ts >= ? GROUP BY app, domain",
+            arrayOf(since.toString()),
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(app.cleanweb.tracker.AppDomainCount(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3)))
+            }
+        }
+
     fun purgeOlderThan(days: Int) {
         val cutoff = System.currentTimeMillis() - days * 86_400_000L
         writer.execute { db.delete("log", "ts < ?", arrayOf(cutoff.toString())) }
