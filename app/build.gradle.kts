@@ -14,8 +14,8 @@ android {
         applicationId = "app.cleanweb"
         minSdk = 28
         targetSdk = 35
-        versionCode = 15
-        versionName = "2.3.0"
+        versionCode = 16
+        versionName = "2.3.1"
     }
 
     // Release signing comes from keystore.properties (not in git):

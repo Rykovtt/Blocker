@@ -87,6 +87,12 @@
             android:launchMode="singleTop" />
 
         <activity
+            android:name=".ui.PinActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+
+        <activity
             android:name=".ui.ViewerActivity"
             android:exported="false"
             android:theme="@style/Theme.CleanWeb" />
