@@ -41,7 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.text.format.DateUtils
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import app.cleanweb.R
+import app.cleanweb.data.LogEntry
+import app.cleanweb.data.QueryStatus
 import app.cleanweb.tracker.AppStat
 import app.cleanweb.tracker.CompanyStat
 import app.cleanweb.tracker.TrackerCategory
@@ -117,9 +122,12 @@ fun TrackersScreen(vm: MainViewModel, modifier: Modifier) {
         }
         if (tab == TrkTab.COMPANIES) {
             items(r.companies, key = { "c" + it.company }) { co ->
-                CompanyCard(co, expanded == co.company, nf, onToggle = { expanded = if (expanded == co.company) null else co.company }) {
-                    vm.blockCompany(co.company)
-                }
+                CompanyCard(
+                    co, expanded == co.company, nf,
+                    onToggle = { expanded = if (expanded == co.company) null else co.company },
+                    loadEvents = { vm.trackerEvents(it) },
+                    neededByApps = { vm.trackerDb.isNeededByApps(it) },
+                )
             }
         } else {
             items(r.apps, key = { "a" + it.app }) { app ->
@@ -131,9 +139,18 @@ fun TrackersScreen(vm: MainViewModel, modifier: Modifier) {
 }
 
 @Composable
-internal fun CompanyCard(co: CompanyStat, open: Boolean, nf: NumberFormat, onToggle: () -> Unit, onBlock: () -> Unit) {
+internal fun CompanyCard(
+    co: CompanyStat,
+    open: Boolean,
+    nf: NumberFormat,
+    onToggle: () -> Unit,
+    loadEvents: suspend (List<String>) -> List<LogEntry> = { emptyList() },
+    neededByApps: (String) -> Boolean = { false },
+) {
     val c = Cw.colors
+    val ctx = LocalContext.current
     val cats = categoryNames()
+    val country = countryName(co.country)
     NeuCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), radius = 24.dp, padding = 14.dp) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onToggle), verticalAlignment = Alignment.CenterVertically) {
             Avatar(co.company)
@@ -141,39 +158,110 @@ internal fun CompanyCard(co: CompanyStat, open: Boolean, nf: NumberFormat, onTog
             Column(Modifier.weight(1f)) {
                 Text(co.company, color = c.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    co.categories.joinToString(" · ") { cats.getValue(it) },
-                    color = c.textMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                    listOfNotNull(co.categories.joinToString(" · ") { cats.getValue(it) }, country).joinToString(" · "),
+                    color = c.textMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
                 BlockBar(co.blocked, co.requests)
                 Text(
-                    stringResource(R.string.trk_company_line, nf.format(co.requests), co.apps.size, nf.format(co.blocked)),
+                    stringResource(R.string.trk_company_line, nf.format(co.requests), co.apps.size, nf.format(co.blocked)) +
+                        " · " + stringResource(R.string.trk_last, when_(ctx, co.lastSeen)),
                     color = c.textMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                 )
             }
             Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = c.textMuted)
         }
         AnimatedVisibility(open) {
-            Column(Modifier.padding(top = 12.dp)) {
-                Label(stringResource(R.string.trk_used_by))
-                Text(co.apps.take(12).joinToString(", "), color = c.text, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(10.dp))
-                Label(stringResource(R.string.trk_addresses))
-                co.domains.take(8).forEach { (d, n) ->
+            Column(Modifier.padding(top = 14.dp)) {
+                // Where
+                Label(stringResource(R.string.trk_where))
+                Text(
+                    if (country != null) stringResource(R.string.trk_where_line, co.company, country) else co.company,
+                    color = c.text, style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(4.dp))
+                co.domains.take(10).forEach { (d, n) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(d, Modifier.weight(1f), color = c.text, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f)) {
+                            Text(d, color = c.text, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (neededByApps(d)) Text(stringResource(R.string.trk_needed), color = c.textMuted, style = MaterialTheme.typography.labelSmall)
+                        }
                         Text(nf.format(n), color = c.textMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (co.allowed > 0) {
-                    GradientButton(stringResource(R.string.trk_block_company), onBlock, Modifier.fillMaxWidth().padding(top = 14.dp))
-                    Text(stringResource(R.string.trk_block_hint), color = c.textMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.trk_from_apps, co.apps.take(12).joinToString(", ")), color = c.textMuted, style = MaterialTheme.typography.bodySmall)
+
+                // Why
+                Spacer(Modifier.height(14.dp))
+                Label(stringResource(R.string.trk_why))
+                co.categories.sortedBy { it.ordinal }.forEach { cat ->
+                    Text(
+                        cats.getValue(cat) + ": " + stringResource(categoryWhy(cat)),
+                        color = c.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+
+                // When
+                Spacer(Modifier.height(8.dp))
+                Label(stringResource(R.string.trk_when))
+                Text(
+                    stringResource(R.string.trk_first_last, when_(ctx, co.firstSeen), when_(ctx, co.lastSeen)),
+                    color = c.text, style = MaterialTheme.typography.bodySmall,
+                )
+                var events by remember(co.company) { mutableStateOf<List<LogEntry>?>(null) }
+                LaunchedEffect(co.company) { events = loadEvents(co.domains.map { it.first }) }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.trk_recent), color = c.textMuted, style = MaterialTheme.typography.labelMedium)
+                val list = events
+                if (list == null || list.isEmpty()) {
+                    Text(if (list == null) "…" else "—", color = c.textMuted)
                 } else {
-                    Text(stringResource(R.string.trk_all_blocked), color = c.allowed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
+                    list.forEach { e ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(8.dp).background(if (e.status == QueryStatus.BLOCKED) c.accentEnd else c.warning, CircleShape),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    listOfNotNull(when_(ctx, e.time), e.app).joinToString(" · "),
+                                    color = c.text, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(e.domain, color = c.textMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(
+                                stringResource(if (e.status == QueryStatus.BLOCKED) R.string.trk_ev_blocked else R.string.trk_ev_passed),
+                                color = if (e.status == QueryStatus.BLOCKED) c.accentEnd else c.warning,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** "14:32" for today, "5 Dec, 14:32" for earlier days. */
+private fun when_(ctx: android.content.Context, t: Long): String {
+    if (t <= 0) return "—"
+    val today = DateUtils.isToday(t)
+    val flags = DateUtils.FORMAT_SHOW_TIME or (if (today) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+    return DateUtils.formatDateTime(ctx, t, flags)
+}
+
+/** Country name in the phone's language, or null when unknown. */
+@Composable
+private fun countryName(code: String): String? =
+    if (code.isBlank()) null else java.util.Locale("", code).getDisplayCountry(LocalConfiguration.current.locales[0]).ifBlank { null }
+
+private fun categoryWhy(cat: TrackerCategory): Int = when (cat) {
+    TrackerCategory.ADS -> R.string.trk_why_ads
+    TrackerCategory.ANALYTICS -> R.string.trk_why_analytics
+    TrackerCategory.SOCIAL -> R.string.trk_why_social
+    TrackerCategory.ATTRIBUTION -> R.string.trk_why_attribution
+    TrackerCategory.CRASH -> R.string.trk_why_crash
 }
 
 @Composable
@@ -187,7 +275,8 @@ internal fun AppCard(app: AppStat, open: Boolean, nf: NumberFormat, onToggle: ()
             Column(Modifier.weight(1f)) {
                 Text(app.app, color = c.text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    stringResource(R.string.trk_app_line, app.companies.size, nf.format(app.requests)),
+                    stringResource(R.string.trk_app_line, app.companies.size, nf.format(app.requests)) +
+                        " · " + stringResource(R.string.trk_last, when_(LocalContext.current, app.lastSeen)),
                     color = c.textMuted, style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(6.dp))
@@ -201,7 +290,10 @@ internal fun AppCard(app: AppStat, open: Boolean, nf: NumberFormat, onToggle: ()
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(co.company, color = c.text, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                            Text(co.categories.joinToString(" · ") { cats.getValue(it) }, color = c.textMuted, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                listOfNotNull(co.categories.joinToString(" · ") { cats.getValue(it) }, countryName(co.country)).joinToString(" · "),
+                                color = c.textMuted, style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                         Text(
                             stringResource(R.string.trk_blocked_of, nf.format(co.blocked), nf.format(co.requests)),

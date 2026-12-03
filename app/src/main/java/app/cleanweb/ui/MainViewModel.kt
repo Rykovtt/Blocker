@@ -82,14 +82,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** [days] = 1 for today, 7 for the last week. */
     fun loadTrackers(days: Int) = io {
         val since = if (days <= 1) QueryLog.startOfToday() else QueryLog.startOfToday() - (days - 1) * 86_400_000L
+        trackerSince = since
         val rows = g.log.appDomainCounts(since)
         _trackers.value = TrackerReports.build(rows, trackerDb, getApplication<Application>().getString(R.string.trk_unknown_app))
     }
 
-    fun blockCompany(company: String) = io {
-        trackerDb.blockableDomains(company).forEach { g.filters.blockDomain(it) }
-        _messages.emit(R.string.trk_company_blocked)
-    }
+    private var trackerSince = QueryLog.startOfToday()
+
+    /** Recent attempts to reach these domains in the current report period, newest first. */
+    suspend fun trackerEvents(domains: List<String>): List<LogEntry> =
+        withContext(Dispatchers.IO) { g.log.eventsFor(domains, trackerSince, 30) }
 
     // ---- statistics ----
     private val _stats = MutableStateFlow<StatsData?>(null)

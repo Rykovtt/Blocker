@@ -1,76 +1,76 @@
-! Tracker companies: Company|category|domain,domain,…
+! Tracker companies: Company|category|country (ISO code, may be empty)|domain,domain,…
 ! Categories: ads, analytics, social, attribution, crash.
-! A domain starting with ~ is counted but never blocked by "Block company" (apps need it to work).
+! A domain starting with ~ is one apps also need to work (for example, Facebook login): the report says so.
 ! Each domain also covers its subdomains.
-Google|ads|doubleclick.net,googlesyndication.com,googleadservices.com,adservice.google.com,admob.com,2mdn.net,imasdk.googleapis.com,googletagservices.com
-Google|analytics|google-analytics.com,googletagmanager.com,app-measurement.com,firebaselogging.googleapis.com,firebaselogging-pa.googleapis.com,app-analytics-services.com
-Google|crash|crashlytics.com,firebase-settings.crashlytics.com
-Meta (Facebook)|social|facebook.net,pixel.facebook.com,an.facebook.com,~graph.facebook.com
-Yandex|analytics|mc.yandex.ru,mc.yandex.com,mc.yandex.by,mc.yandex.kz,appmetrica.yandex.ru,appmetrica.yandex.com,report.appmetrica.yandex.net,adfstat.yandex.ru
-Yandex|ads|an.yandex.ru,yandexadexchange.net,mobile.yandexadexchange.net,adfox.ru,adfox.yandex.ru
-VK / Mail.ru|analytics|top-fwz1.mail.ru,top.mail.ru,tracker-api.my.com,tracker-api.vk-analytics.ru
-VK / Mail.ru|ads|ad.mail.ru,r.mradx.net
-TikTok (ByteDance)|analytics|analytics.tiktok.com,analytics-sg.tiktok.com,log.byteoversea.com,mon.byteoversea.com
-TikTok (ByteDance)|ads|ads.tiktok.com,pangolin-sdk.com,pangleglobal.com,pangle.io
-Amazon|ads|amazon-adsystem.com
-Microsoft|analytics|clarity.ms,bat.bing.com,mobile.events.data.microsoft.com,vortex.data.microsoft.com,in.appcenter.ms
-X (Twitter)|social|analytics.twitter.com,ads-twitter.com,ads-api.twitter.com
-Snap|social|tr.snapchat.com,sc-static.net
-Pinterest|social|ct.pinterest.com
-LinkedIn|social|px.ads.linkedin.com,snap.licdn.com
-Samsung|ads|samsungads.com
-Xiaomi|analytics|tracking.miui.com,data.mistat.xiaomi.com,data.mistat.intl.xiaomi.com,sdkconfig.ad.xiaomi.com,sdkconfig.ad.intl.xiaomi.com
-Yahoo|ads|ads.yahoo.com,analytics.yahoo.com,flurry.com
-Criteo|ads|criteo.com,criteo.net
-Taboola|ads|taboola.com
-Outbrain|ads|outbrain.com
-AppsFlyer|attribution|appsflyer.com,appsflyersdk.com,~onelink.me
-Adjust|attribution|adjust.com,adjust.io,adjust.world,~adj.st
-Branch|attribution|api2.branch.io,api.branch.io,~app.link
-Kochava|attribution|kochava.com
-Singular|attribution|singular.net,~sng.link
-AppLovin|ads|applovin.com,applvn.com
-Unity Ads|ads|unityads.unity3d.com,cdp.cloud.unity3d.com
-ironSource|ads|supersonicads.com,ironsrc.com,ironsrc.mobi
-Liftoff / Vungle|ads|vungle.com,liftoff.io
-Chartboost|ads|chartboost.com
-InMobi|ads|inmobi.com
-Mintegral|ads|rayjump.com,mintegral.com,mtgglobals.com
-AdColony|ads|adcolony.com
-Digital Turbine (Fyber)|ads|fyber.com,inner-active.mobi
-Moloco|ads|moloco.com
-Smaato|ads|smaato.net
-PubMatic|ads|pubmatic.com
-Magnite (Rubicon)|ads|rubiconproject.com
-OpenX|ads|openx.net
-Xandr (AppNexus)|ads|adnxs.com
-The Trade Desk|ads|adsrvr.org
-Index Exchange|ads|casalemedia.com
-MediaMath|ads|mathtag.com
-Quantcast|analytics|quantserve.com,quantcount.com
-Comscore|analytics|scorecardresearch.com
-Nielsen|analytics|imrworldwide.com
-Oracle Moat|analytics|moatads.com
-Integral Ad Science|analytics|adsafeprotected.com
-DoubleVerify|analytics|doubleverify.com
-Mixpanel|analytics|mixpanel.com
-Amplitude|analytics|amplitude.com
-Segment|analytics|api.segment.io,cdn.segment.com
-Braze|analytics|braze.com,braze.eu,appboy.com
-CleverTap|analytics|clevertap-prod.com,wzrkt.com
-MoEngage|analytics|moengage.com
-OneSignal|analytics|~onesignal.com
-Hotjar|analytics|hotjar.com,hotjar.io
-Adobe|analytics|omtrdc.net,2o7.net,demdex.net,everesttech.net
-New Relic|crash|nr-data.net
-Sentry|crash|ingest.sentry.io,ingest.us.sentry.io
-Bugsnag|crash|notify.bugsnag.com,sessions.bugsnag.com
-Instabug|crash|instabug.com
-Admitad|ads|admitad.com
-Between Digital|ads|betweendigital.com
-Hybrid|ads|hybrid.ai
-LiveInternet|analytics|counter.yadro.ru
-PropellerAds|ads|propellerads.com
-Adsterra|ads|adsterra.com
-ExoClick|ads|exoclick.com
-MGID|ads|mgid.com
+Google|ads|US|doubleclick.net,googlesyndication.com,googleadservices.com,adservice.google.com,admob.com,2mdn.net,imasdk.googleapis.com,googletagservices.com
+Google|analytics|US|google-analytics.com,googletagmanager.com,app-measurement.com,firebaselogging.googleapis.com,firebaselogging-pa.googleapis.com,app-analytics-services.com
+Google|crash|US|crashlytics.com,firebase-settings.crashlytics.com
+Meta (Facebook)|social|US|facebook.net,pixel.facebook.com,an.facebook.com,~graph.facebook.com
+Yandex|analytics|RU|mc.yandex.ru,mc.yandex.com,mc.yandex.by,mc.yandex.kz,appmetrica.yandex.ru,appmetrica.yandex.com,report.appmetrica.yandex.net,adfstat.yandex.ru
+Yandex|ads|RU|an.yandex.ru,yandexadexchange.net,mobile.yandexadexchange.net,adfox.ru,adfox.yandex.ru
+VK / Mail.ru|analytics|RU|top-fwz1.mail.ru,top.mail.ru,tracker-api.my.com,tracker-api.vk-analytics.ru
+VK / Mail.ru|ads|RU|ad.mail.ru,r.mradx.net
+TikTok (ByteDance)|analytics|CN|analytics.tiktok.com,analytics-sg.tiktok.com,log.byteoversea.com,mon.byteoversea.com
+TikTok (ByteDance)|ads|CN|ads.tiktok.com,pangolin-sdk.com,pangleglobal.com,pangle.io
+Amazon|ads|US|amazon-adsystem.com
+Microsoft|analytics|US|clarity.ms,bat.bing.com,mobile.events.data.microsoft.com,vortex.data.microsoft.com,in.appcenter.ms
+X (Twitter)|social|US|analytics.twitter.com,ads-twitter.com,ads-api.twitter.com
+Snap|social|US|tr.snapchat.com,sc-static.net
+Pinterest|social|US|ct.pinterest.com
+LinkedIn|social|US|px.ads.linkedin.com,snap.licdn.com
+Samsung|ads|KR|samsungads.com
+Xiaomi|analytics|CN|tracking.miui.com,data.mistat.xiaomi.com,data.mistat.intl.xiaomi.com,sdkconfig.ad.xiaomi.com,sdkconfig.ad.intl.xiaomi.com
+Yahoo|ads|US|ads.yahoo.com,analytics.yahoo.com,flurry.com
+Criteo|ads|FR|criteo.com,criteo.net
+Taboola|ads|US|taboola.com
+Outbrain|ads|US|outbrain.com
+AppsFlyer|attribution|IL|appsflyer.com,appsflyersdk.com,~onelink.me
+Adjust|attribution|DE|adjust.com,adjust.io,adjust.world,~adj.st
+Branch|attribution|US|api2.branch.io,api.branch.io,~app.link
+Kochava|attribution|US|kochava.com
+Singular|attribution|US|singular.net,~sng.link
+AppLovin|ads|US|applovin.com,applvn.com
+Unity Ads|ads|US|unityads.unity3d.com,cdp.cloud.unity3d.com
+ironSource|ads|IL|supersonicads.com,ironsrc.com,ironsrc.mobi
+Liftoff / Vungle|ads|US|vungle.com,liftoff.io
+Chartboost|ads|US|chartboost.com
+InMobi|ads|IN|inmobi.com
+Mintegral|ads|CN|rayjump.com,mintegral.com,mtgglobals.com
+AdColony|ads|US|adcolony.com
+Digital Turbine (Fyber)|ads|US|fyber.com,inner-active.mobi
+Moloco|ads|US|moloco.com
+Smaato|ads|DE|smaato.net
+PubMatic|ads|US|pubmatic.com
+Magnite (Rubicon)|ads|US|rubiconproject.com
+OpenX|ads|US|openx.net
+Xandr (AppNexus)|ads|US|adnxs.com
+The Trade Desk|ads|US|adsrvr.org
+Index Exchange|ads|CA|casalemedia.com
+MediaMath|ads|US|mathtag.com
+Quantcast|analytics|US|quantserve.com,quantcount.com
+Comscore|analytics|US|scorecardresearch.com
+Nielsen|analytics|US|imrworldwide.com
+Oracle Moat|analytics|US|moatads.com
+Integral Ad Science|analytics|US|adsafeprotected.com
+DoubleVerify|analytics|US|doubleverify.com
+Mixpanel|analytics|US|mixpanel.com
+Amplitude|analytics|US|amplitude.com
+Segment|analytics|US|api.segment.io,cdn.segment.com
+Braze|analytics|US|braze.com,braze.eu,appboy.com
+CleverTap|analytics|US|clevertap-prod.com,wzrkt.com
+MoEngage|analytics|IN|moengage.com
+OneSignal|analytics|US|~onesignal.com
+Hotjar|analytics|MT|hotjar.com,hotjar.io
+Adobe|analytics|US|omtrdc.net,2o7.net,demdex.net,everesttech.net
+New Relic|crash|US|nr-data.net
+Sentry|crash|US|ingest.sentry.io,ingest.us.sentry.io
+Bugsnag|crash|US|notify.bugsnag.com,sessions.bugsnag.com
+Instabug|crash|US|instabug.com
+Admitad|ads|DE|admitad.com
+Between Digital|ads|RU|betweendigital.com
+Hybrid|ads|RU|hybrid.ai
+LiveInternet|analytics|RU|counter.yadro.ru
+PropellerAds|ads||propellerads.com
+Adsterra|ads||adsterra.com
+ExoClick|ads|ES|exoclick.com
+MGID|ads|US|mgid.com

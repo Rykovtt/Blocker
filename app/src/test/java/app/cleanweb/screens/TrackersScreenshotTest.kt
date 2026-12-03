@@ -36,7 +36,7 @@ class TrackersScreenshotTest {
         val db = TrackerDb(File("src/main/assets/trackers.txt").readLines().asSequence())
         val r = TrackerReports.build(
             listOf(
-                AppDomainCount("Weather Pro", "www.google-analytics.com", 120, 0),
+                AppDomainCount("Weather Pro", "www.google-analytics.com", 120, 0, System.currentTimeMillis() - 3_600_000, System.currentTimeMillis() - 60_000),
                 AppDomainCount("Weather Pro", "googleads.g.doubleclick.net", 210, 0),
                 AppDomainCount("Puzzle Game", "googleads.g.doubleclick.net", 90, 0),
                 AppDomainCount("Puzzle Game", "ads.applovin.com", 300, 0),
@@ -49,8 +49,8 @@ class TrackersScreenshotTest {
         compose.setContent {
             CleanWebTheme(ThemeMode.LIGHT) {
                 Column(Modifier.fillMaxSize().background(Cw.colors.background).padding(top = 12.dp)) {
-                    CompanyCard(r.companies.first { it.company == "Google" }, open = true, nf = nf, onToggle = {}, onBlock = {})
-                    CompanyCard(r.companies.first { it.company == "AppsFlyer" }, open = false, nf = nf, onToggle = {}, onBlock = {})
+                    CompanyCard(r.companies.first { it.company == "Google" }, open = true, nf = nf, onToggle = {})
+                    CompanyCard(r.companies.first { it.company == "AppsFlyer" }, open = false, nf = nf, onToggle = {})
                     AppCard(r.apps.first { it.app == "Puzzle Game" }, open = true, nf = nf, onToggle = {})
                 }
             }

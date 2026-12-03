@@ -24,10 +24,25 @@ class TrackerReportTest {
         assertNull(db.match("privatbank.ua"))
     }
 
-    @Test fun neverBulkBlocksWhatAppsNeed() {
-        val meta = db.blockableDomains("Meta (Facebook)")
-        assertTrue("facebook.net" in meta)
-        assertFalse("graph.facebook.com" in meta) // Facebook login uses it
+    @Test fun knowsCountryAndDomainsAppsNeed() {
+        assertEquals("US", db.match("connect.facebook.net")?.country)
+        assertEquals("RU", db.match("mc.yandex.ru")?.country)
+        assertTrue(db.isNeededByApps("graph.facebook.com"))  // Facebook login uses it
+        assertFalse(db.isNeededByApps("connect.facebook.net"))
+    }
+
+    @Test fun reportKeepsFirstAndLastContact() {
+        val r = TrackerReports.build(
+            listOf(
+                AppDomainCount("A", "ssl.google-analytics.com", 1, 0, first = 1_000, last = 5_000),
+                AppDomainCount("B", "googleads.g.doubleclick.net", 0, 1, first = 500, last = 9_000),
+            ),
+            db, "?",
+        )
+        val g = r.companies.single()
+        assertEquals(500L, g.firstSeen)
+        assertEquals(9_000L, g.lastSeen)
+        assertEquals("US", g.country)
     }
 
     @Test fun reportGroupsByAppAndCompany() {

@@ -125,13 +125,30 @@ class QueryLog(context: Context) {
     /** Requests since [since], grouped by app and domain, split into blocked and let through. */
     fun appDomainCounts(since: Long): List<app.cleanweb.tracker.AppDomainCount> =
         db.rawQuery(
-            "SELECT app, domain, SUM(status = 1), SUM(status != 1) FROM log WHERE ts >= ? GROUP BY app, domain",
+            "SELECT app, domain, SUM(status = 1), SUM(status != 1), MIN(ts), MAX(ts) FROM log WHERE ts >= ? GROUP BY app, domain",
             arrayOf(since.toString()),
         ).use { c ->
             buildList {
-                while (c.moveToNext()) add(app.cleanweb.tracker.AppDomainCount(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3)))
+                while (c.moveToNext()) {
+                    add(app.cleanweb.tracker.AppDomainCount(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3), c.getLong(4), c.getLong(5)))
+                }
             }
         }
+
+    /** The newest requests to exactly these domains since [since]: when, from which app, blocked or not. */
+    fun eventsFor(domains: Collection<String>, since: Long, limit: Int): List<LogEntry> {
+        if (domains.isEmpty()) return emptyList()
+        val marks = domains.joinToString(",") { "?" }
+        val args = arrayOf(since.toString()) + domains.toTypedArray()
+        return db.rawQuery(
+            "SELECT ts, domain, qtype, app, status FROM log WHERE ts >= ? AND domain IN ($marks) ORDER BY id DESC LIMIT $limit",
+            args,
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(LogEntry(c.getLong(0), c.getString(1), c.getInt(2), c.getString(3), QueryStatus.entries[c.getInt(4)]))
+            }
+        }
+    }
 
     fun purgeOlderThan(days: Int) {
         val cutoff = System.currentTimeMillis() - days * 86_400_000L
