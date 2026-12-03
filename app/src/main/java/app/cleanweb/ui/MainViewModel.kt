@@ -205,6 +205,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (manual && info == null) _messages.emit(R.string.msg_no_update)
     }
     fun setAutostart(v: Boolean) = g.settings.setAutostart(v)
+    fun setPauseForCar(v: Boolean) = g.settings.setPauseForCar(v)
     fun setLogEnabled(v: Boolean) = g.settings.setLogEnabled(v)
     fun setTheme(t: ThemeMode) = g.settings.setTheme(t)
     fun setRetention(days: Int) {

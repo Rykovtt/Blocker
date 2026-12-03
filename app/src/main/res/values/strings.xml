@@ -154,6 +154,11 @@
     <string name="vault_missing">File not found</string>
     <string name="vault_cannot_play">This video format cannot be played here. Send it to another player.</string>
     <string name="dl_notif_private">Saved in the CleanWeb folder</string>
+    <string name="notif_paused_car">Paused: Android Auto is connected</string>
+    <string name="home_status_car">Paused for Android Auto</string>
+    <string name="home_car_hint">The VPN is off while the phone is connected to the car, so Android Auto does not complain. Protection comes back on by itself when you disconnect.</string>
+    <string name="settings_car">Pause for Android Auto</string>
+    <string name="settings_car_hint">Turns the VPN off while connected to the car and back on afterwards. Android Auto itself always works outside the VPN.</string>
     <string name="dl_video">Video</string>
     <string name="dl_image">Image</string>
     <string name="dl_downloading">Downloading</string>

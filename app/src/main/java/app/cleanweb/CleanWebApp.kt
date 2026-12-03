@@ -26,6 +26,7 @@ class CleanWebApp : Application(), Configuration.Provider {
         app.cleanweb.download.Vault.init(this)
         app.cleanweb.security.AppLock.install()
         g.filters.migrate()
+        g.settings.migrate()
         g.downloads.markInterrupted() // a new process: nothing from before is still downloading
         Notifications.createChannels(this)
         FilterUpdateWorker.schedule(this, g.settings.current.wifiOnlyUpdates)

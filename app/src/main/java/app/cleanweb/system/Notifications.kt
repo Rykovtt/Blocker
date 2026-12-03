@@ -43,7 +43,14 @@ object Notifications {
 
     fun protection(context: Context, status: ProtectionStatus, blockedToday: Int): Notification {
         val paused = status == ProtectionStatus.PAUSED
-        val title = context.getString(if (paused) R.string.notif_paused else R.string.notif_active)
+        val car = app.cleanweb.vpn.BlockerState.carPaused.value
+        val title = context.getString(
+            when {
+                car -> R.string.notif_paused_car
+                paused -> R.string.notif_paused
+                else -> R.string.notif_active
+            },
+        )
         val b = NotificationCompat.Builder(context, CH_PROTECTION)
             .setSmallIcon(R.drawable.ic_shield)
             .setColor(0xFF3B2DF2.toInt())

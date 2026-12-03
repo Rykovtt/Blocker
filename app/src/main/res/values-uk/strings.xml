@@ -153,6 +153,11 @@
     <string name="vault_missing">Файл не знайдено</string>
     <string name="vault_cannot_play">Цей формат відео тут не відтворюється. Надішліть його в інший плеєр.</string>
     <string name="dl_notif_private">Збережено в теці CleanWeb</string>
+    <string name="notif_paused_car">Пауза: підключено Android Auto</string>
+    <string name="home_status_car">Пауза на час Android Auto</string>
+    <string name="home_car_hint">Поки телефон підключено до авто, VPN вимкнено, щоб Android Auto не скаржився. Після відключення захист увімкнеться сам.</string>
+    <string name="settings_car">Пауза для Android Auto</string>
+    <string name="settings_car_hint">Вимикає VPN, поки телефон підключено до авто, і вмикає назад після. Сам Android Auto завжди працює в обхід VPN.</string>
     <string name="dl_video">Відео</string>
     <string name="dl_image">Зображення</string>
     <string name="dl_downloading">Завантажується</string>

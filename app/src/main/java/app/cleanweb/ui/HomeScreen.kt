@@ -68,6 +68,7 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
     val privateDns by vm.privateDns.collectAsStateWithLifecycle()
     val batteryOk by vm.batteryOk.collectAsStateWithLifecycle()
     val pausedUntil by vm.pausedUntil.collectAsStateWithLifecycle()
+    val carPaused by app.cleanweb.vpn.BlockerState.carPaused.collectAsStateWithLifecycle()
     val risky by vm.riskyBlocks.collectAsStateWithLifecycle()
     val nf = remember { NumberFormat.getIntegerInstance() }
 
@@ -80,11 +81,14 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
         NeuCard(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), radius = 36.dp, padding = 24.dp) {
             Text(
                 stringResource(
-                    when (status) {
+                    when {
+                        carPaused -> R.string.home_status_car
+                        else -> when (status) {
                         ProtectionStatus.RUNNING -> R.string.home_status_on
                         ProtectionStatus.PAUSED -> R.string.home_status_paused
                         ProtectionStatus.STARTING -> R.string.home_status_starting
                         ProtectionStatus.STOPPED -> R.string.home_status_off
+                        }
                     },
                 ).uppercase(),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
@@ -140,7 +144,14 @@ fun HomeScreen(vm: MainViewModel, startProtection: ((Boolean) -> Unit) -> Unit, 
                     )
                 }
             }
-            if (status == ProtectionStatus.PAUSED) {
+            if (carPaused) {
+                Text(
+                    stringResource(R.string.home_car_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textMuted,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            } else if (status == ProtectionStatus.PAUSED) {
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(pausedUntil) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
                 val left = ((pausedUntil - now) / 1000).coerceAtLeast(0)

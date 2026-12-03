@@ -14,6 +14,8 @@ import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.car.app.connection.CarConnection
+import androidx.lifecycle.Observer
 import app.cleanweb.AppGraph
 import app.cleanweb.R
 import app.cleanweb.data.LogEntry
@@ -96,11 +98,55 @@ class BlockerVpnService : VpnService() {
         graph.settings.setProtectionWanted(true)
         BlockerState.lastError.value = null
         if (tun != null) return
+        val firstStart = !carWatching
+        carPaused = false
+        BlockerState.carPaused.value = false
         BlockerState.status.value = ProtectionStatus.STARTING
         if (!establish()) return
         BlockerState.status.value = ProtectionStatus.RUNNING
         observe()
+        if (firstStart) watchCar()
         requestTileUpdate()
+    }
+
+    // ---- Android Auto ----
+    // While the phone is connected to Android Auto the tunnel is closed (no VPN at all), and it
+    // comes back when the car disconnects. The service stays in the foreground meanwhile.
+    private var carConnection: CarConnection? = null
+    private var carWatching = false
+    @Volatile private var carPaused = false
+    private val carObserver = Observer<Int> { type ->
+        val inCar = type == CarConnection.CONNECTION_TYPE_PROJECTION
+        when {
+            inCar && !carPaused && tun != null && graph.settings.current.pauseForCar -> {
+                carPaused = true
+                BlockerState.carPaused.value = true
+                stopReader()
+                BlockerState.status.value = ProtectionStatus.PAUSED
+                requestTileUpdate()
+            }
+            !inCar && carPaused -> {
+                carPaused = false
+                BlockerState.carPaused.value = false
+                if (establish()) BlockerState.status.value = if (paused) ProtectionStatus.PAUSED else ProtectionStatus.RUNNING
+                requestTileUpdate()
+            }
+        }
+    }
+
+    private fun watchCar() {
+        runCatching {
+            carConnection = CarConnection(this).also { it.type.observeForever(carObserver) }
+            carWatching = true
+        }
+    }
+
+    private fun unwatchCar() {
+        carConnection?.type?.removeObserver(carObserver)
+        carConnection = null
+        carWatching = false
+        carPaused = false
+        BlockerState.carPaused.value = false
     }
 
     private fun goForeground() {
@@ -363,6 +409,12 @@ class BlockerVpnService : VpnService() {
         main.removeCallbacks(resumeRunnable)
         paused = false
         BlockerState.pausedUntil.value = 0
+        if (carPaused) {
+            // The user turned protection back on by hand while in the car.
+            carPaused = false
+            BlockerState.carPaused.value = false
+            if (tun == null) establish()
+        }
         if (tun != null) BlockerState.status.value = ProtectionStatus.RUNNING
         requestTileUpdate()
     }
@@ -377,6 +429,7 @@ class BlockerVpnService : VpnService() {
 
     private fun shutdown() {
         main.removeCallbacks(resumeRunnable)
+        unwatchCar()
         paused = false
         jobs.forEach { it.cancel() }
         jobs.clear()

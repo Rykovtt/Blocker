@@ -12,6 +12,9 @@ object BlockerState {
     val engineLoading = MutableStateFlow(false)
     val blockedSinceStart = MutableStateFlow(0L)
 
+    /** Protection is paused because the phone is connected to Android Auto. */
+    val carPaused = MutableStateFlow(false)
+
     /** The filter engine in use, so the UI can tell whether a domain is already blocked. */
     @Volatile var engine: app.cleanweb.filter.FilterEngine? = null
 

@@ -97,6 +97,8 @@ fun SettingsScreen(vm: MainViewModel, modifier: Modifier) {
             RowDivider()
             SwitchRow(stringResource(R.string.settings_wifi_only), stringResource(R.string.settings_wifi_only_hint), s.wifiOnlyUpdates, vm::setWifiOnly)
             RowDivider()
+            SwitchRow(stringResource(R.string.settings_car), stringResource(R.string.settings_car_hint), s.pauseForCar, vm::setPauseForCar)
+            RowDivider()
             LinkRow(stringResource(R.string.settings_always_on), stringResource(R.string.settings_always_on_hint)) {
                 DeviceChecks.startSafely(ctx, DeviceChecks.vpnSettingsIntent())
             }

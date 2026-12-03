@@ -34,6 +34,8 @@ data class SettingsState(
     val customUpstream: String,
     val theme: ThemeMode,
     val excludedApps: Set<String>,
+    /** Turn the VPN off while the phone is connected to Android Auto. */
+    val pauseForCar: Boolean,
 )
 
 /** User settings in SharedPreferences, mirrored into a StateFlow for the UI. */
@@ -55,6 +57,7 @@ class Settings(context: Context) {
         customUpstream = prefs.getString(K_CUSTOM, "") ?: "",
         theme = runCatching { ThemeMode.valueOf(prefs.getString(K_THEME, "SYSTEM")!!) }.getOrDefault(ThemeMode.SYSTEM),
         excludedApps = prefs.getStringSet(K_EXCLUDED, null) ?: DEFAULT_EXCLUDED_APPS,
+        pauseForCar = prefs.getBoolean(K_CAR, true),
     )
 
     private fun edit(block: SharedPreferences.Editor.() -> Unit) {
@@ -71,6 +74,22 @@ class Settings(context: Context) {
     fun setUpstream(u: Upstream, custom: String = current.customUpstream) =
         edit { putString(K_UPSTREAM, u.id); putString(K_CUSTOM, custom.trim()) }
     fun setProtocol(p: DnsProtocol) = edit { putString(K_PROTOCOL, p.name) }
+    fun setPauseForCar(v: Boolean) = edit { putBoolean(K_CAR, v) }
+
+    /**
+     * One-time fixes for settings saved by older versions.
+     * v2.1: Android Auto is kept outside the VPN even if the user already edited the excluded list.
+     */
+    fun migrate() {
+        if (prefs.getInt(K_MIGRATION, 0) < 1) {
+            prefs.getStringSet(K_EXCLUDED, null)?.let { saved ->
+                prefs.edit().putStringSet(K_EXCLUDED, saved + ANDROID_AUTO).apply()
+            }
+            prefs.edit().putInt(K_MIGRATION, 1).apply()
+            _state.value = read()
+        }
+    }
+
     fun setTheme(t: ThemeMode) = edit { putString(K_THEME, t.name) }
     fun setAppExcluded(pkg: String, excluded: Boolean) = edit {
         val set = current.excludedApps.toMutableSet()
@@ -103,6 +122,11 @@ class Settings(context: Context) {
         private const val K_THEME = "theme"
         private const val K_PROTOCOL = "dns_protocol"
         private const val K_EXCLUDED = "excluded_apps"
+        private const val K_CAR = "pause_for_car"
+        private const val K_MIGRATION = "settings_migration"
+
+        /** Android Auto: kept outside the VPN so it does not see it. */
+        const val ANDROID_AUTO = "com.google.android.projection.gearhead"
 
         /** Banking and government apps that are kept outside the VPN by default. */
         val DEFAULT_EXCLUDED_APPS = setOf(
@@ -118,6 +142,7 @@ class Settings(context: Context) {
             "ru.alfabank.mobile.android",
             "com.google.android.apps.walletnfcrel", // Google Wallet
             "com.samsung.android.spay",             // Samsung Wallet
+            ANDROID_AUTO,
         )
     }
 }
